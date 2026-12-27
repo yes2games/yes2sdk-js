@@ -71,7 +71,7 @@ What the SDK guarantees:
 
 You still have to pause your own game loop and audio. `createGameLifecycle()`,
 `@yes2games/js/phaser` and `@yes2games/js/three` do it for you, including the SDK's
-pause/resume events and resuming the AudioContext after every ad.
+pause/resume events and resuming the AudioContext after every ad and platform pause.
 
 ## Platform pause, resume and mute
 

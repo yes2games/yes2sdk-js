@@ -5,8 +5,9 @@
  * the platform says so (the SDK's `pause` -> `resume` events). Each source is
  * tracked separately, so an ad ending during a platform pause does not resume
  * the game early. Audio is muted for the same reasons, plus the platform mute
- * switch (`audioEnabledChange`). After every ad the engine's AudioContext is
- * resumed: browsers often leave it suspended after a fullscreen ad.
+ * switch (`audioEnabledChange`). After every ad and platform pause the engine's
+ * AudioContext is resumed: browsers often leave it suspended after a fullscreen
+ * ad, and Safari on iOS can leave it `interrupted`.
  *
  * Only the SDK's own events are used. This does not add a visibilitychange
  * fallback, audio suspension or gameplay signalling; the SDK does those.
@@ -24,7 +25,7 @@ export interface LifecycleTarget {
     resume?(): void;
     /** Mute or unmute all game audio. */
     setMuted?(muted: boolean): void;
-    /** AudioContexts to `resume()` after every ad. */
+    /** AudioContexts to `resume()` after every ad and platform pause. */
     audioContexts?(): ReadonlyArray<BaseAudioContext | null | undefined>;
 }
 
@@ -96,6 +97,10 @@ export class GameLifecycle {
             sdk.on("resume", () => {
                 this.setPause("platform", false);
                 this.setMute("platform-pause", false);
+                // An ad still on screen resumes the audio itself when it ends.
+                if (!this.pauseReasons.has("ad")) {
+                    this.resumeAudio();
+                }
             }),
             sdk.on("audioEnabledChange", ({ enabled }) => this.setMute("platform-audio", !enabled)),
         ];
@@ -134,7 +139,7 @@ export class GameLifecycle {
         return this.adRuntime.showRewarded(placement, this.adCallbacks(extra)).finally(() => this.resumeAudio());
     }
 
-    /** Resume every suspended AudioContext of the target. Safe to call any time. */
+    /** Resume every suspended or interrupted AudioContext of the target. Safe to call any time. */
     resumeAudio(): void {
         let contexts: ReadonlyArray<BaseAudioContext | null | undefined> = [];
         try {
@@ -144,7 +149,8 @@ export class GameLifecycle {
         }
         for (const context of contexts) {
             const resumable = context as (BaseAudioContext & { resume?: () => Promise<void> }) | null | undefined;
-            if (resumable?.state === "suspended" && typeof resumable.resume === "function") {
+            const stopped = resumable?.state === "suspended" || resumable?.state === "interrupted";
+            if (stopped && typeof resumable.resume === "function") {
                 resumable.resume().catch((error: unknown) => {
                     this.logger.warn("AudioContext.resume() failed:", describeError(error));
                 });
@@ -190,7 +196,7 @@ export interface VanillaLifecycleOptions extends GameLifecycleOptions {
     onPause?: () => void;
     onResume?: () => void;
     onMuteChange?: (muted: boolean) => void;
-    /** Your AudioContext(s), resumed after every ad. */
+    /** Your AudioContext(s), resumed after every ad and platform pause. */
     audioContext?: BaseAudioContext | (() => BaseAudioContext | null | undefined);
 }
 

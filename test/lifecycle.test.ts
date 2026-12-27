@@ -49,11 +49,11 @@ function fakeAudioContext(state: AudioContextState = "suspended") {
 }
 
 describe("GameLifecycle (vanilla hooks)", () => {
-    function make() {
+    function make(audioState?: AudioContextState) {
         const f = fakeSdk();
         const ads = new AdRuntime({ getSdk: () => f.sdk, clock: new ManualFrameClock(), logger: quiet });
         const log: string[] = [];
-        const audio = fakeAudioContext();
+        const audio = fakeAudioContext(audioState);
         const lifecycle = createGameLifecycle({
             ads,
             getSdk: () => f.sdk,
@@ -95,6 +95,33 @@ describe("GameLifecycle (vanilla hooks)", () => {
         expect(log).toEqual(["pause", "mute"]);
         emit("resume");
         expect(log).toEqual(["pause", "mute", "resume", "unmute"]);
+    });
+
+    it("resumes an AudioContext that iOS left interrupted after an ad", () => {
+        const { lifecycle, adCalls, audio } = make("interrupted");
+        void lifecycle.showInterstitial("p");
+        adCalls[0]!.cb.beforeAd?.();
+        adCalls[0]!.cb.afterAd?.();
+        expect(audio.resume).toHaveBeenCalledTimes(1);
+    });
+
+    it.each(["suspended", "interrupted"] as const)("resumes a %s AudioContext after a platform pause", (state) => {
+        const { emit, audio } = make(state);
+        emit("pause");
+        expect(audio.resume).not.toHaveBeenCalled();
+        emit("resume");
+        expect(audio.resume).toHaveBeenCalledTimes(1);
+    });
+
+    it("leaves the AudioContext to the ad when the platform resumes during one", () => {
+        const { lifecycle, adCalls, emit, audio } = make();
+        void lifecycle.showInterstitial("p");
+        adCalls[0]!.cb.beforeAd?.();
+        emit("pause");
+        emit("resume");
+        expect(audio.resume).not.toHaveBeenCalled();
+        adCalls[0]!.cb.afterAd?.();
+        expect(audio.resume).toHaveBeenCalledTimes(1);
     });
 
     it("tracks the platform mute switch and the initial audio state", () => {
