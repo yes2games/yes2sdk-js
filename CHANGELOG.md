@@ -3,6 +3,13 @@
 All notable changes to `@yes2games/js` are documented here. This project follows
 [Semantic Versioning](https://semver.org/).
 
+## [0.1.2](https://github.com/yes2games/yes2sdk-js/compare/v0.1.1...v0.1.2) (2026-12-28)
+
+
+### Bug Fixes
+
+* **lifecycle:** resume interrupted audio, also after a platform pause ([#14](https://github.com/yes2games/yes2sdk-js/issues/14)) ([91fe05c](https://github.com/yes2games/yes2sdk-js/commit/91fe05c902b2f4099751e05fc7508513c5ec5bf9))
+
 ## 0.1.1 (2026-10-23)
 
 ### Changed
