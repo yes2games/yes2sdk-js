@@ -6,7 +6,7 @@
 
 - `bash scripts/checks.sh` runs what CI runs, the mock E2E tests included, on your Node version (CI uses two). Run it before you push.
 - One test file: `npm run build:lib && npx vitest run test/ads.test.ts`.
-- `npm run check:types` and `npm run test:e2e:core` need sources that only maintainers have (`docs/maintaining-types.md`, `docs/e2e.md`). CI does not run them.
+- `npm run check:types` and `npm run test:e2e:core` need sources that only maintainers have (`docs/maintaining-types.md`, `docs/e2e.md`). CI does not run them. Maintainers run them locally, `test:e2e:core` after a change to the runtime or the mock.
 
 ## Rules
 
