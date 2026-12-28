@@ -52,7 +52,8 @@ await lifecycle.showInterstitial("level-complete");
 - Follows the platform mute switch (`audioEnabledChange`, plus the initial
   `session.isAudioEnabled()`).
 - Resumes the AudioContext after every ad, from `afterAd` and again when the show promise
-  settles.
+  settles, and after a platform pause. This covers both `suspended` and `interrupted`, the state
+  Safari on iOS can leave it in.
 - `@yes2games/js/phaser`: `createPhaserLifecycle(game)` uses `game.pause()`/`resume()`,
   `game.sound.mute` and `game.sound.context`. It follows your own mute choice through the sound
   manager's `"mute"` event and restores that afterwards. It never reads `sound.mute` back,
